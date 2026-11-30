@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEON RIDER 84</title>
+
+<style>
+:root {
+    --bg: #080016;
+    --purple: #a000ff;
+    --pink: #ff00a8;
+    --cyan: #00faff;
+    --yellow: #faff00;
+    --white: #ffffff;
+    --road: #171027;
+    --font: 'Courier New', monospace;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: var(--bg);
+    color: var(--cyan);
+    font-family: var(--font);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.game-container {
+    width: min(100%, 1000px);
+    padding: 12px;
+    text-align: center;
+}
+
+.header {
+    margin-bottom: 12px;
+}
+
+.logo {
+    color: var(--pink);
+    font-size: clamp(26px, 5vw, 48px);
+    font-weight: bold;
+    letter-spacing: 8px;
+    text-shadow: 0 0 8px var(--pink), 0 0 25px var(--purple);
+}
+
+.subtitle {
+    color: var(--cyan);
+    font-size: 11px;
+    letter-spacing: 5px;
+    margin-top: 5px;
+}
+
+.hud {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background: #16052d;
+    border: 2px solid var(--purple);
+    box-shadow: 0 0 15px var(--purple);
+    padding: 10px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.hud strong {
+    color: var(--yellow);
+    font-size: 18px;
+}
+
+.screen {
+    position: relative;
+    border: 3px solid var(--cyan);
+    box-shadow: 0 0 12px var(--cyan), 0 0 35px var(--purple);
+    background: #05000d;
+    overflow: hidden;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    image-rendering: pixelated;
+}
+
+.overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #080016dc;
+    z-index: 5;
+    gap: 18px;
+}
+
+.overlay h2 {
+    color: var(--pink);
+    font-size: clamp(25px, 5vw, 45px);
+    text-shadow: 0 0 15px var(--pink);
+    letter-spacing: 5px;
+}
+
+.overlay p {
+    color: var(--cyan);
+    font-size: 13px;
+    line-height: 1.8;
+    padding: 0 15px;
+}
+
+button {
+    background: transparent;
+    border: 2px solid var(--yellow);
+    color: var(--yellow);
+    font-family: var(--font);
+    font-weight: bold;
+    font-size: 16px;
+    padding: 14px 30px;
+    cursor: pointer;
+    box-shadow: 0 0 15px var(--yellow);
+    transition: .2s;
+}
+
+button:hover {
+    background: var(--yellow);
+    color: var(--bg);
+    box-shadow: 0 0 30px var(--yellow);
+}
+
+.controls {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12px;
+    gap: 10px;
+}
+
+.control-btn {
+    width: 90px;
+    height: 55px;
+    border: 2px solid var(--cyan);
+    color: var(--cyan);
+    font-size: 23px;
+    padding: 0;
+    touch-action: none;
+    user-select: none;
+}
+
+.instructions {
+    color: #b98aff;
+    font-size: 10px;
+    line-height: 1.7;
+    margin-top: 12px;
+    letter-spacing: 1px;
+}
+
+.hidden {
+    display: none;
+}
+
+@media (min-width: 700px) {
+    .controls {
+        display: none;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="game-container">
+
+    <header class="header">
+        <h1 class="logo">NEON RIDER</h1>
+        <p class="subtitle">HIGHWAY 2084 // ARCADE SYSTEM</p>
+    </header>
+
+    <section class="hud">
+        <div>SCORE<br><strong id="score">000000</strong></div>
+        <div>SPEED<br><strong id="speed">000</strong></div>
+        <div>MULTIPLIER<br><strong id="multiplier">x1</strong></div>
+        <div>LIVES<br><strong id="lives">♥ ♥ ♥</strong></div>
+        <div>BEST<br><strong id="best">000000</strong></div>
+    </section>
+
+    <div class="screen">
+
+        <canvas id="game" width="640" height="420"></canvas>
+
+        <div class="overlay" id="startScreen">
+            <h2>NEON RIDER</h2>
+            <p>
+                THE NIGHT IS YOURS<br>
+                SURVIVE THE NEON HIGHWAY<br><br>
+                ← → STEER<br>
+                ↑ ACCELERATE<br>
+                ↓ BRAKE<br><br>
+                DRIVE FAST TO EARN MORE POINTS!
+            </p>
+            <button id="startBtn">START GAME</button>
+        </div>
+
+        <div class="overlay hidden" id="gameOver">
+            <h2>GAME OVER</h2>
+            <p id="finalScore">FINAL SCORE: 000000</p>
+            <button id="restartBtn">PLAY AGAIN</button>
+        </div>
+
+    </div>
+
+    <div class="controls">
+        <button class="control-btn" id="left">◀</button>
+        <button class="control-btn" id="right">▶</button>
+    </div>
+
+    <p class="instructions">
+        INSERT COIN // ARCADE MODE<br>
+        AVOID TRAFFIC · SURVIVE THE NIGHT · BREAK THE RECORD
+    </p>
+
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const W = canvas.width;
+const H = canvas.height;
+
+const $ = id => document.getElementById(id);
+
+let running = false;
+let score = 0;
+let speed = 0;
+let lives = 3;
+let best = Number(localStorage.getItem("neonBest")) || 0;
+let roadOffset = 0;
+let spawnTimer = 0;
+let frame = 0;
+let invincible = 0;
+let multiplier = 1;
+let curve = 0;
+let curveTarget = 0;
+let curveTimer = 0;
+let curveProgress = 0;
+
+const keys = {
+    left: false,
+    right: false,
+    up: false,
+    down: false
+};
+
+const player = {
+    x: W / 2,
+    y: 340,
+    width: 32,
+    height: 48
+};
+
+let enemies = [];
+let particles = [];
+let stars = [];
+
+$("best").textContent = String(best).padStart(6, "0");
+
+// STARS
+
+for (let i = 0; i < 100; i++) {
+    stars.push({
+        x: Math.random() * W,
+        y: Math.random() * 230,
+        size: Math.random() * 2 + 1,
+        speed: Math.random() * 1.5 + .3
+    });
+}
+
+// INPUT
+
+document.addEventListener("keydown", e => {
+    if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)) {
+        e.preventDefault();
+    }
+
+    if (e.key === "ArrowLeft" || e.key === "a") keys.left = true;
+    if (e.key === "ArrowRight" || e.key === "d") keys.right = true;
+    if (e.key === "ArrowUp" || e.key === "w") keys.up = true;
+    if (e.key === "ArrowDown" || e.key === "s") keys.down = true;
+});
+
+document.addEventListener("keyup", e => {
+    if (e.key === "ArrowLeft" || e.key === "a") keys.left = false;
+    if (e.key === "ArrowRight" || e.key === "d") keys.right = false;
+    if (e.key === "ArrowUp" || e.key === "w") keys.up = false;
+    if (e.key === "ArrowDown" || e.key === "s") keys.down = false;
+});
+
+function bindButton(id, key) {
+    const btn = $(id);
+
+    btn.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        keys[key] = true;
+    });
+
+    ["pointerup","pointerleave","pointercancel"].forEach(event => {
+        btn.addEventListener(event, () => keys[key] = false);
+    });
+}
+
+bindButton("left", "left");
+bindButton("right", "right");
+
+// BACKGROUND
+
+function drawBackground() {
+    const gradient = ctx.createLinearGradient(0, 0, 0, H);
+    gradient.addColorStop(0, "#080016");
+    gradient.addColorStop(.55, "#250044");
+    gradient.addColorStop(1, "#090019");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, W, H);
+
+    stars.forEach(s => {
+        ctx.fillStyle = "#bfaaff";
+        ctx.globalAlpha = .4 + Math.sin(frame * .05 + s.x) * .3;
+        ctx.fillRect(s.x, s.y, s.size, s.size);
+
+        if (running) {
+            s.y += s.speed * (1 + speed / 80);
+        }
+
+        if (s.y > 230) {
+            s.y = 0;
+            s.x = Math.random() * W;
+        }
+    });
+
+    ctx.globalAlpha = 1;
+
+    // SUN
+
+    ctx.save();
+    ctx.shadowBlur = 25;
+    ctx.shadowColor = "#ff00a8";
+
+    const sunGradient = ctx.createLinearGradient(0, 100, 0, 210);
+    sunGradient.addColorStop(0, "#ff00a8");
+    sunGradient.addColorStop(1, "#ff8c00");
+
+    ctx.fillStyle = sunGradient;
+    ctx.beginPath();
+    ctx.arc(320, 160, 62, Math.PI, 0);
+    ctx.fill();
+
+    ctx.restore();
+
+    ctx.fillStyle = "#18002e";
+    for (let i = 0; i < 6; i++) {
+        ctx.fillRect(250, 145 + i * 12, 140, 3);
+    }
+
+    // MOUNTAINS
+
+    ctx.fillStyle = "#100022";
+    ctx.beginPath();
+    ctx.moveTo(0, 250);
+    ctx.lineTo(110, 150);
+    ctx.lineTo(210, 250);
+    ctx.lineTo(350, 155);
+    ctx.lineTo(500, 250);
+    ctx.lineTo(590, 165);
+    ctx.lineTo(640, 250);
+    ctx.fill();
+}
+
+// STRAIGHT ROAD
+
+function drawRoad() {
+    const horizon = 220;
+
+    // Suavizar las curvas
+    curve += (curveTarget - curve) * 0.015;
+
+    // Carretera curvada en perspectiva
+    function roadCenter(y) {
+        const t = (y - horizon) / (H - horizon);
+        return 320 + curve * t * t;
+    }
+
+    // SUPERFICIE
+    ctx.fillStyle = "#120c25";
+    ctx.beginPath();
+    ctx.moveTo(270, horizon);
+    ctx.lineTo(370, horizon);
+
+    for (let y = horizon; y <= H; y += 5) {
+        const t = (y - horizon) / (H - horizon);
+        ctx.lineTo(roadCenter(y) + 50 + t * 280, y);
+    }
+
+    for (let y = H; y >= horizon; y -= 5) {
+        const t = (y - horizon) / (H - horizon);
+        ctx.lineTo(roadCenter(y) - 50 - t * 280, y);
+    }
+
+    ctx.closePath();
+    ctx.fill();
+
+    // BORDES NEÓN
+    for (let i = 0; i < 22; i++) {
+        const y = horizon + ((i * 12 + roadOffset) % 200);
+        const t = (y - horizon) / (H - horizon);
+
+        const center = roadCenter(y);
+        const width = 50 + t * 280;
+
+        ctx.fillStyle = i % 2 ? "#ff00a8" : "#00faff";
+
+        ctx.fillRect(center - width - 4, y, 4, 12);
+        ctx.fillRect(center + width, y, 4, 12);
+    }
+
+    // LÍNEAS EXTERIORES
+    ctx.strokeStyle = "#00faff";
+    ctx.lineWidth = 2;
+    ctx.shadowColor = "#00faff";
+    ctx.shadowBlur = 8;
+
+    ctx.beginPath();
+
+    for (let y = horizon; y <= H; y += 5) {
+        const t = (y - horizon) / (H - horizon);
+        const center = roadCenter(y);
+        const width = 50 + t * 280;
+
+        if (y === horizon) {
+            ctx.moveTo(center - width, y);
+        } else {
+            ctx.lineTo(center - width, y);
+        }
+    }
+
+    ctx.stroke();
+    ctx.beginPath();
+
+    for (let y = horizon; y <= H; y += 5) {
+        const t = (y - horizon) / (H - horizon);
+        const center = roadCenter(y);
+        const width = 50 + t * 280;
+
+        if (y === horizon) {
+            ctx.moveTo(center + width, y);
+        } else {
+            ctx.lineTo(center + width, y);
+        }
+    }
+
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // LÍNEAS DE CARRIL
+    for (let i = 0; i < 14; i++) {
+        const y = horizon + ((i * 22 + roadOffset) % 200);
+        const t = (y - horizon) / (H - horizon);
+
+        const center = roadCenter(y);
+        const size = 2 + t * 5;
+
+        ctx.fillStyle = "#faff00";
+
+        ctx.fillRect(
+            center - size / 2,
+            y,
+            size,
+            10 * t + 2
+        );
+    }
+
+    // BRILLO DEL HORIZONTE
+    ctx.fillStyle = "#ff00a8";
+    ctx.globalAlpha = .4;
+    ctx.fillRect(0, horizon, W, 2);
+    ctx.globalAlpha = 1;
+}
+
+function updateCurves() {
+    curveTimer++;
+
+    // Cada cierto tiempo aparece una curva
+    if (curveTimer > 500 + Math.random() * 400) {
+
+        // Dirección aleatoria
+        curveTarget = (Math.random() > .5 ? 1 : -1)
+            * (70 + Math.random() * 100);
+
+        curveTimer = 0;
+    }
+
+    // Cuando termina una curva, volver a la recta
+    if (
+        Math.abs(curve - curveTarget) < 3 &&
+        curveTarget !== 0
+    ) {
+        curveTarget = 0;
+        curveTimer = -180;
+    }
+}
+
+// PLAYER MOTORCYCLE
+
+function drawBike(x, y, scale = 1, color = "#00faff") {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 12;
+
+    ctx.fillStyle = "#050008";
+    ctx.fillRect(-10, -5, 7, 17);
+    ctx.fillRect(3, -5, 7, 17);
+
+    ctx.fillStyle = "#00faff";
+    ctx.fillRect(-9, -4, 5, 15);
+    ctx.fillRect(4, -4, 5, 15);
+
+    ctx.fillStyle = "#ff00a8";
+    ctx.fillRect(-9, -25, 18, 22);
+
+    ctx.fillStyle = "#faff00";
+    ctx.fillRect(-6, -34, 12, 12);
+
+    ctx.fillStyle = "#090014";
+    ctx.fillRect(-7, -39, 14, 14);
+
+    ctx.fillStyle = color;
+    ctx.fillRect(-6, -40, 12, 6);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-3, -35, 6, 3);
+
+    ctx.restore();
+}
+
+// ENEMIES
+
+function createEnemy() {
+    const lane = Math.floor(Math.random() * 3) - 1;
+
+    // Carriles rectos y constantes
+    enemies.push({
+        x: 320 + curve * 0.05 + lane * 65,
+        y: 220,
+        lane: lane,
+        speed: 2 + Math.random() * 2,
+        color: Math.random() > .5 ? "#ff00a8" : "#faff00"
+    });
+}
+
+function drawEnemy(enemy) {
+    const scale = Math.max(.25, (enemy.y - 210) / 160);
+
+    ctx.save();
+    ctx.translate(enemy.x, enemy.y);
+    ctx.scale(scale, scale);
+
+    ctx.shadowColor = enemy.color;
+    ctx.shadowBlur = 12;
+
+    ctx.fillStyle = "#05000d";
+    ctx.fillRect(-12, -25, 24, 35);
+
+    ctx.fillStyle = enemy.color;
+    ctx.fillRect(-10, -20, 20, 19);
+
+    ctx.fillStyle = "#00faff";
+    ctx.fillRect(-8, -24, 16, 5);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(-9, 7, 5, 4);
+    ctx.fillRect(4, 7, 5, 4);
+
+    ctx.restore();
+}
+
+// PARTICLES
+
+function addParticles(x, y, color) {
+    for (let i = 0; i < 12; i++) {
+        particles.push({
+            x,
+            y,
+            vx: (Math.random() - .5) * 6,
+            vy: (Math.random() - .5) * 6,
+            life: 25,
+            color
+        });
+    }
+}
+
+function updateParticles() {
+    particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life--;
+
+        ctx.globalAlpha = p.life / 25;
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, 4, 4);
+    });
+
+    ctx.globalAlpha = 1;
+    particles = particles.filter(p => p.life > 0);
+}
+
+// GAME LOGIC
+
+function update() {
+    if (!running) return;
+
+    frame++;
+    updateCurves();
+
+    // SPEED
+
+    if (keys.up) {
+        speed = Math.min(speed + .35, 12);
+    } else {
+        speed = Math.max(speed - .08, 4);
+    }
+
+    if (keys.down) {
+        speed = Math.max(speed - .45, 2);
+    }
+
+    // SPEED MULTIPLIER
+    // x1 at low speed, x2 at medium speed, x3 at high speed
+
+    if (speed >= 10) {
+        multiplier = 3;
+    } else if (speed >= 7) {
+        multiplier = 2;
+    } else {
+        multiplier = 1;
+    }
+
+    // PLAYER MOVEMENT
+
+    if (keys.left) player.x -= 5 + speed * .2;
+    if (keys.right) player.x += 5 + speed * .2;
+
+    // Keep player inside road
+
+    const roadLimit = 270;
+
+    player.x = Math.max(
+        roadLimit - 10,
+        Math.min(W - roadLimit + 10, player.x)
+    );
+
+    // ROAD ANIMATION
+    // Only moves forward, never sideways
+
+    roadOffset += speed * 1.8;
+
+    // POINTS WITH MULTIPLIER
+
+    score += multiplier * Math.floor(speed / 4);
+
+    // SPAWN ENEMIES
+
+    spawnTimer++;
+
+    if (spawnTimer > Math.max(25, 85 - speed * 4)) {
+        createEnemy();
+        spawnTimer = 0;
+    }
+
+    // UPDATE ENEMIES
+
+    enemies.forEach(enemy => {
+
+        enemy.y += (enemy.speed + speed * .65);
+
+        // Keep enemies in their straight lane
+        const t = Math.max(0, Math.min(1, (enemy.y - 220) / 200));
+
+        enemy.x = 320 + curve * t * t
+           + enemy.lane * (65 + t * 100);
+
+        // COLLISION
+
+        if (
+            invincible <= 0 &&
+            Math.abs(enemy.x - player.x) < 27 &&
+            Math.abs(enemy.y - player.y) < 35
+        ) {
+            lives--;
+            invincible = 90;
+
+            addParticles(player.x, player.y, "#ff00a8");
+
+            enemy.y = 500;
+
+            if (lives <= 0) {
+                endGame();
+            }
+        }
+    });
+
+    enemies = enemies.filter(e => e.y < 460);
+
+    if (invincible > 0) invincible--;
+
+    // HUD
+
+    $("score").textContent = String(score).padStart(6, "0");
+    $("speed").textContent = String(Math.floor(speed * 20)).padStart(3, "0");
+    $("multiplier").textContent = "x" + multiplier;
+    $("lives").textContent = "♥ ".repeat(Math.max(0, lives));
+}
+
+// RENDER
+
+function render() {
+    ctx.clearRect(0, 0, W, H);
+
+    drawBackground();
+    drawRoad();
+
+    enemies.forEach(drawEnemy);
+
+    if (invincible <= 0 || frame % 8 < 4) {
+        drawBike(player.x, player.y);
+    }
+
+    updateParticles();
+
+    // Scanlines
+
+    ctx.fillStyle = "rgba(0,0,0,0.12)";
+    for (let y = 0; y < H; y += 4) {
+        ctx.fillRect(0, y, W, 1);
+    }
+}
+
+function loop() {
+    update();
+    render();
+    requestAnimationFrame(loop);
+}
+
+// START / END
+
+function startGame() {
+    score = 0;
+    speed = 5;
+    lives = 3;
+    multiplier = 1;
+    roadOffset = 0;
+    spawnTimer = 0;
+    invincible = 0;
+    frame = 0;
+
+    player.x = W / 2;
+    enemies = [];
+    particles = [];
+
+    // Reset controls
+    Object.keys(keys).forEach(key => keys[key] = false);
+
+    $("startScreen").classList.add("hidden");
+    $("gameOver").classList.add("hidden");
+
+    $("multiplier").textContent = "x1";
+    curve = 0;
+    curveTarget = 0;
+    curveTimer = 0;
+
+    running = true;
+}
+
+function endGame() {
+    running = false;
+
+    if (score > best) {
+        best = score;
+        localStorage.setItem("neonBest", best);
+    }
+
+    $("best").textContent = String(best).padStart(6, "0");
+
+    $("finalScore").textContent =
+        "FINAL SCORE: " + String(score).padStart(6, "0");
+
+    $("gameOver").classList.remove("hidden");
+}
+
+$("startBtn").addEventListener("click", startGame);
+$("restartBtn").addEventListener("click", startGame);
+
+// INITIALIZE
+
+loop();
+
+</script>
+</body>
+</html>
